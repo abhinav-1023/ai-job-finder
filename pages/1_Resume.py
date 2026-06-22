@@ -1,24 +1,36 @@
 import streamlit as st
-import os
+import uuid
+from core.database import supabase
 
-st.title("📄 Resume")
+st.title("📄 Resume Upload")
+
+st.write("Upload your Master Resume")
 
 uploaded_file = st.file_uploader(
-    "Upload your Resume (PDF)",
+    "Choose PDF",
     type=["pdf"]
 )
 
-if uploaded_file is not None:
+if uploaded_file:
 
-    os.makedirs("resume", exist_ok=True)
+    if uploaded_file.size > 5 * 1024 * 1024:
 
-    save_path = os.path.join("resume", "master_resume.pdf")
+        st.error("Maximum file size is 5MB")
 
-    with open(save_path, "wb") as f:
-        f.write(uploaded_file.read())
+        st.stop()
 
-    st.success("Resume uploaded successfully!")
+    file_name = f"{uuid.uuid4()}.pdf"
 
-    st.write("Saved as:")
+    with st.spinner("Uploading Resume..."):
 
-    st.code(save_path)
+        response = supabase.storage.from_("resumes").upload(
+            file_name,
+            uploaded_file.getvalue(),
+            {"content-type": "application/pdf"}
+        )
+
+    st.success("Resume Uploaded Successfully!")
+
+    st.write("Stored File")
+
+    st.code(file_name)
